@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Curvewalker</title>
+    <link rel="stylesheet" href="/src/styles/app.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body>
+    <main id="app">
+      <section class="panel expression-panel" aria-label="Function controls">
+        <div class="mode-switch" aria-label="Explorer mode">
+          <button type="button" data-mode="curve" class="active">Curve</button>
+          <button type="button" data-mode="surface">Surface</button>
+        </div>
+        <label id="expression-label" for="expression">y =</label>
+        <input id="expression" spellcheck="false" autocomplete="off" value="sin(x)" />
+        <div class="preset-row" aria-label="Example functions">
+          <button type="button" data-preset="0">sin</button>
+          <button type="button" data-preset="1">x^2</button>
+          <button type="button" data-preset="2">gauss</button>
+          <button type="button" data-preset="3">fourier</button>
+        </div>
+        <p id="error" class="error" role="status" aria-live="polite"></p>
+      </section>
+
+      <section class="panel hud" aria-label="Walker readout">
+        <dl>
+          <div><dt id="hud-label-x">x</dt><dd id="hud-x">0.000</dd></div>
+          <div><dt id="hud-label-y">y</dt><dd id="hud-y">0.000</dd></div>
+          <div><dt id="hud-label-derivative">dy/dx</dt><dd id="hud-derivative">0.000</dd></div>
+          <div><dt id="hud-label-curvature">curvature</dt><dd id="hud-curvature">0.000</dd></div>
+          <div><dt id="hud-label-arc">arc</dt><dd id="hud-arc">0.000</dd></div>
+        </dl>
+      </section>
+
+      <section class="panel camera-panel" aria-label="Camera mode">
+        <button type="button" data-camera="side" class="active">Side</button>
+        <button type="button" data-camera="cinematic">Cinematic</button>
+        <button type="button" data-camera="free">Free</button>
+      </section>
+
+      <canvas id="scene" aria-label="Interactive function walking scene"></canvas>
+    </main>
+  </body>
+</html>

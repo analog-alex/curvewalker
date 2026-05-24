@@ -1,0 +1,19 @@
+{
+  "name": "curvewalker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --hot src/server.ts",
+    "build": "bun build ./index.html --outdir=dist --target=browser --minify",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@types/bun": "^1.2.13",
+    "@types/three": "^0.176.0",
+    "mathjs": "^14.5.2",
+    "three": "^0.176.0",
+    "typescript": "^5.8.3"
+  },
+  "devDependencies": {}
+}
