@@ -1,8 +1,13 @@
 {
   "name": "curvewalker",
   "version": "0.1.0",
+  "description": "Interactive browser explorer for walking through mathematical curves and surfaces.",
   "private": true,
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+ssh://git@github.com/analog-alex/curvewalker.git"
+  },
   "scripts": {
     "dev": "bun --hot src/server.ts",
     "build": "bun build ./index.html --outdir=dist --target=browser --minify",
