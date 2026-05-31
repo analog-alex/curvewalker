@@ -62,3 +62,11 @@ docs/
 ```txt
 git@github.com:analog-alex/curvewalker.git
 ```
+
+## GitHub Pages
+
+The `main` branch deploys automatically with GitHub Actions. In the repository settings, configure Pages to use GitHub Actions as the build and deployment source.
+
+```txt
+https://analog-alex.github.io/curvewalker/
+```
