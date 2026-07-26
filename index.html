@@ -4,6 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Curvewalker</title>
+    <script>
+      (() => {
+        // Keep key in sync with THEME_KEY in src/theme.ts
+        try {
+          const stored = localStorage.getItem("curvewalker-theme");
+          const theme =
+            stored === "light" || stored === "dark"
+              ? stored
+              : matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+          document.documentElement.dataset.theme = theme;
+        } catch {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
     <link rel="stylesheet" href="/src/styles/app.css" />
     <script type="module" src="/src/main.ts"></script>
   </head>
@@ -168,6 +185,15 @@
               <button type="button" class="menu-item" data-action="copy-expression">Copy expression</button>
               <button type="button" class="menu-item" data-action="fit-view">Fit curve to view</button>
               <button type="button" class="menu-item" data-action="reset-all">Reset everything</button>
+              <button
+                type="button"
+                class="menu-item"
+                data-action="toggle-theme"
+                role="menuitemcheckbox"
+                aria-checked="false"
+              >
+                Dark mode
+              </button>
             </div>
           </div>
         </div>

@@ -1,4 +1,6 @@
 import type { SamplePoint, SampledCurve } from "../engine/types";
+import type { PlotPalette } from "../theme";
+import { readPlotPalette } from "../theme";
 
 export interface PlotOptions {
   showGrid: boolean;
@@ -13,25 +15,6 @@ interface View {
   yMin: number;
   yMax: number;
 }
-
-const PALETTE = {
-  background: "#fbf8f0",
-  gridMinor: "#f4eee1",
-  gridMajor: "#eae2ce",
-  axis: "#7b7364",
-  tick: "#8c8474",
-  label: "#8c8474",
-  axisLetter: "#a72d26",
-  curve: "#b8322a",
-  marker: "#a72d26",
-  guide: "#bcb3a3",
-  tangent: "rgba(167, 45, 38, 0.45)",
-  cardFill: "#fdfbf6",
-  cardBorder: "#e7dfcb",
-  cardShadow: "rgba(80, 63, 30, 0.13)",
-  cardInk: "#2f2b25",
-  cardRule: "#efe9da",
-} as const;
 
 const FONT_SANS =
   'Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
@@ -67,6 +50,7 @@ export class Plot2D {
   private curve?: SampledCurve;
   private marker?: SamplePoint;
   private curveVisible = true;
+  private palette: PlotPalette = readPlotPalette();
   private options: PlotOptions = {
     showGrid: true,
     showTooltip: true,
@@ -81,6 +65,10 @@ export class Plot2D {
     }
     this.canvas = canvas;
     this.ctx = context;
+  }
+
+  setPalette(palette: PlotPalette): void {
+    this.palette = palette;
   }
 
   resize(width: number, height: number): void {
@@ -200,9 +188,9 @@ export class Plot2D {
   }
 
   render(): void {
-    const { ctx } = this;
+    const { ctx, palette } = this;
     ctx.save();
-    ctx.fillStyle = PALETTE.background;
+    ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, this.width, this.height);
 
     const xTicks = this.resolveXTicks();
@@ -254,13 +242,13 @@ export class Plot2D {
     xTicks: { major: number; minor: number },
     yTicks: { major: number; minor: number },
   ): void {
-    const { ctx } = this;
+    const { ctx, palette } = this;
     ctx.save();
     ctx.lineWidth = 1;
 
     for (const [step, color] of [
-      [xTicks.minor, PALETTE.gridMinor],
-      [xTicks.major, PALETTE.gridMajor],
+      [xTicks.minor, palette.gridMinor],
+      [xTicks.major, palette.gridMajor],
     ] as const) {
       ctx.strokeStyle = color;
       ctx.beginPath();
@@ -273,8 +261,8 @@ export class Plot2D {
     }
 
     for (const [step, color] of [
-      [yTicks.minor, PALETTE.gridMinor],
-      [yTicks.major, PALETTE.gridMajor],
+      [yTicks.minor, palette.gridMinor],
+      [yTicks.major, palette.gridMajor],
     ] as const) {
       ctx.strokeStyle = color;
       ctx.beginPath();
@@ -293,14 +281,14 @@ export class Plot2D {
     xTicks: { major: number; minor: number },
     yTicks: { major: number; minor: number },
   ): void {
-    const { ctx } = this;
+    const { ctx, palette } = this;
     // Keep the axes on screen when the origin scrolls away, so labels stay readable.
     const axisY = clamp(Math.round(this.yToPx(0)) + 0.5, 20, this.height - 34);
     const axisX = clamp(Math.round(this.xToPx(0)) + 0.5, 46, this.width - 26);
 
     ctx.save();
-    ctx.strokeStyle = PALETTE.axis;
-    ctx.fillStyle = PALETTE.axis;
+    ctx.strokeStyle = palette.axis;
+    ctx.fillStyle = palette.axis;
     ctx.lineWidth = 1.1;
 
     ctx.beginPath();
@@ -314,7 +302,7 @@ export class Plot2D {
     drawArrowHead(ctx, axisX, 14, -Math.PI / 2);
 
     ctx.font = `italic 15px ${FONT_SERIF}`;
-    ctx.fillStyle = PALETTE.axisLetter;
+    ctx.fillStyle = palette.axisLetter;
     ctx.textAlign = "right";
     ctx.textBaseline = "bottom";
     ctx.fillText("x", this.width - 20, axisY - 6);
@@ -323,8 +311,8 @@ export class Plot2D {
     ctx.fillText("y", axisX + 8, 16);
 
     // x tick marks and labels
-    ctx.strokeStyle = PALETTE.tick;
-    ctx.fillStyle = PALETTE.label;
+    ctx.strokeStyle = palette.tick;
+    ctx.fillStyle = palette.label;
     ctx.lineWidth = 1;
     ctx.font = `13px ${FONT_SERIF}`;
     ctx.textAlign = "center";
@@ -369,7 +357,7 @@ export class Plot2D {
   /* ---------------------------------------------------------------- curve */
 
   private drawCurve(curve: SampledCurve): void {
-    const { ctx } = this;
+    const { ctx, palette } = this;
     // Generous vertical slack keeps steep segments (e.g. tan) heading off-screen
     // instead of terminating at the clip edge.
     const top = -this.height * 2;
@@ -380,7 +368,7 @@ export class Plot2D {
     ctx.rect(0, 0, this.width, this.height);
     ctx.clip();
 
-    ctx.strokeStyle = PALETTE.curve;
+    ctx.strokeStyle = palette.curve;
     ctx.lineWidth = 2;
     ctx.lineJoin = "round";
     ctx.lineCap = "round";
@@ -413,10 +401,10 @@ export class Plot2D {
   }
 
   private drawTangent(point: SamplePoint): void {
-    const { ctx } = this;
+    const { ctx, palette } = this;
     const length = (this.view.xMax - this.view.xMin) * 0.09;
     ctx.save();
-    ctx.strokeStyle = PALETTE.tangent;
+    ctx.strokeStyle = palette.tangent;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
     ctx.moveTo(this.xToPx(point.x - length), this.yToPx(point.y - point.derivative * length));
@@ -426,14 +414,14 @@ export class Plot2D {
   }
 
   private drawMarker(point: SamplePoint): void {
-    const { ctx } = this;
+    const { ctx, palette } = this;
     const px = this.xToPx(point.x);
     const py = this.yToPx(point.y);
     const axisY = clamp(Math.round(this.yToPx(0)) + 0.5, 20, this.height - 34);
 
     ctx.save();
 
-    ctx.strokeStyle = PALETTE.guide;
+    ctx.strokeStyle = palette.guide;
     ctx.lineWidth = 1;
     ctx.setLineDash([4, 4]);
     ctx.beginPath();
@@ -442,13 +430,13 @@ export class Plot2D {
     ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = PALETTE.marker;
+    ctx.fillStyle = palette.marker;
     ctx.beginPath();
     ctx.arc(px, py, 5.5, 0, Math.PI * 2);
     ctx.fill();
 
     ctx.font = `13px ${FONT_SERIF}`;
-    ctx.fillStyle = PALETTE.marker;
+    ctx.fillStyle = palette.marker;
     ctx.textBaseline = "middle";
     const label = `(${this.formatAxisValue(point.x)}, ${point.y.toFixed(3)})`;
     const flip = px + 14 + ctx.measureText(label).width > this.width - 12;
@@ -459,7 +447,7 @@ export class Plot2D {
   }
 
   private drawTooltip(point: SamplePoint): void {
-    const { ctx } = this;
+    const { ctx, palette } = this;
     const lines = [`f(x) = ${point.y.toFixed(3)}`, `Slope = ${point.derivative.toFixed(3)}`];
     const heading = `x = ${this.formatAxisValue(point.x)}`;
 
@@ -490,16 +478,16 @@ export class Plot2D {
     boxX = clamp(boxX, 12, Math.max(12, this.width - boxWidth - 12));
     boxY = clamp(boxY, 12, Math.max(12, this.height - boxHeight - 12));
 
-    ctx.shadowColor = PALETTE.cardShadow;
+    ctx.shadowColor = palette.cardShadow;
     ctx.shadowBlur = 22;
     ctx.shadowOffsetY = 8;
-    ctx.fillStyle = PALETTE.cardFill;
+    ctx.fillStyle = palette.cardFill;
     roundedRect(ctx, boxX, boxY, boxWidth, boxHeight, 10);
     ctx.fill();
     ctx.shadowColor = "transparent";
     ctx.shadowBlur = 0;
     ctx.shadowOffsetY = 0;
-    ctx.strokeStyle = PALETTE.cardBorder;
+    ctx.strokeStyle = palette.cardBorder;
     ctx.lineWidth = 1;
     roundedRect(ctx, boxX + 0.5, boxY + 0.5, boxWidth - 1, boxHeight - 1, 10);
     ctx.stroke();
@@ -508,11 +496,11 @@ export class Plot2D {
     ctx.textAlign = "left";
     ctx.textBaseline = "middle";
     ctx.font = `italic 14px ${FONT_SERIF}`;
-    ctx.fillStyle = PALETTE.marker;
+    ctx.fillStyle = palette.marker;
     ctx.fillText(heading, boxX + paddingX, cursorY);
 
     cursorY += lineHeight / 2 + 10;
-    ctx.strokeStyle = PALETTE.cardRule;
+    ctx.strokeStyle = palette.cardRule;
     ctx.beginPath();
     ctx.moveTo(boxX + paddingX, Math.round(cursorY) + 0.5);
     ctx.lineTo(boxX + boxWidth - paddingX, Math.round(cursorY) + 0.5);
@@ -520,7 +508,7 @@ export class Plot2D {
 
     cursorY += lineHeight / 2;
     ctx.font = `14px ${FONT_SERIF}`;
-    ctx.fillStyle = PALETTE.cardInk;
+    ctx.fillStyle = palette.cardInk;
     for (const line of lines) {
       ctx.fillText(line, boxX + paddingX, cursorY);
       cursorY += lineHeight;
