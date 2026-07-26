@@ -1,11 +1,10 @@
-import { DEFAULT_PARAMS, sampleExpression, sampleSurfaceExpression } from "./engine/math";
+import { sampleExpression, sampleSurfaceExpression } from "./engine/math";
 import { SurfaceWalkerState, WalkerState } from "./engine/walker";
-import type { CurveParams, SampledCurve, SampledSurface } from "./engine/types";
+import type { SampledCurve, SampledSurface } from "./engine/types";
 import { Plot2D, type PlotOptions } from "./rendering/plot2d";
 import { SurfaceScene, type CameraMode } from "./rendering/scene";
 
 type ExplorerMode = "curve" | "surface";
-type ParamKey = keyof CurveParams;
 
 interface Preset {
   label: string;
@@ -15,10 +14,8 @@ interface Preset {
 interface Snapshot {
   mode: ExplorerMode;
   expression: string;
-  params: CurveParams;
 }
 
-const PARAM_KEYS: ParamKey[] = ["A", "B", "C", "D"];
 const HISTORY_LIMIT = 60;
 
 const curvePresets: Preset[] = [
@@ -55,9 +52,6 @@ const expressionLabel = queryRequired<HTMLElement>("#expression-label");
 const errorElement = queryRequired<HTMLElement>("#error");
 const layerName = queryRequired<HTMLElement>("#layer-name");
 const layerVisible = queryRequired<HTMLInputElement>("#layer-visible");
-const paramInputs = new Map<ParamKey, HTMLInputElement>(
-  PARAM_KEYS.map((key) => [key, queryRequired<HTMLInputElement>(`[data-param="${key}"]`)]),
-);
 const readoutLabels = [0, 1, 2, 3].map((index) =>
   queryRequired<HTMLElement>(`#readout-label-${index}`),
 );
@@ -68,15 +62,13 @@ const readoutValues = [0, 1, 2, 3].map((index) =>
 /* ----------------------------------------------------------------- state */
 
 let explorerMode: ExplorerMode = "curve";
-let params: CurveParams = { ...DEFAULT_PARAMS };
-let curve: SampledCurve = sampleExpression("sin(x)", params);
-let surface: SampledSurface = sampleSurfaceExpression(surfacePresets[0].expression, params);
+let curve: SampledCurve = sampleExpression("sin(x)");
+let surface: SampledSurface = sampleSurfaceExpression(surfacePresets[0].expression);
 let curveExpression = curve.expression;
 let surfaceExpression = surface.expression;
 let cameraMode: CameraMode = "side";
 let history: Snapshot[] = [captureSnapshot()];
 let historyIndex = 0;
-let historyTimer: number | undefined;
 /** Guards the history against capturing half-typed, unparseable expressions. */
 let expressionValid = true;
 
@@ -136,19 +128,6 @@ expressionInput.addEventListener("keydown", (event) => {
     pushHistory();
     expressionInput.blur();
   }
-});
-
-paramInputs.forEach((input, key) => {
-  input.addEventListener("input", () => {
-    const value = Number(input.value.replace(",", "."));
-    if (!Number.isFinite(value)) {
-      return;
-    }
-    params = { ...params, [key]: value };
-    applyExpression();
-    schedulePushHistory();
-  });
-  input.addEventListener("focus", () => input.select());
 });
 
 layerVisible.addEventListener("change", () => {
@@ -326,15 +305,7 @@ function runAction(action: string, trigger: HTMLButtonElement): void {
     case "center-marker":
       plot.centerOn(curveWalker.point.x, curveWalker.point.y);
       break;
-    case "reset-params":
-      params = { ...DEFAULT_PARAMS };
-      syncParamInputs();
-      applyExpression();
-      pushHistory();
-      break;
     case "reset-all":
-      params = { ...DEFAULT_PARAMS };
-      syncParamInputs();
       expressionInput.value = explorerMode === "curve" ? "sin(x)" : surfacePresets[0].expression;
       applyExpression();
       plot.resetView();
@@ -388,13 +359,13 @@ function applyExpression(): void {
   const value = expressionInput.value;
   try {
     if (explorerMode === "curve") {
-      curve = sampleExpression(value, params);
+      curve = sampleExpression(value);
       curveExpression = value;
       curveWalker.setCurve(curve);
       plot.setCurve(curve);
       plot.setMarker(curveWalker.point);
     } else {
-      surface = sampleSurfaceExpression(value, params);
+      surface = sampleSurfaceExpression(value);
       surfaceExpression = value;
       surfaceWalker.setSurface(surface);
       ensureScene()?.setSurface(surface);
@@ -418,17 +389,10 @@ function captureSnapshot(): Snapshot {
   return {
     mode: explorerMode,
     expression: expressionInput.value,
-    params: { ...params },
   };
 }
 
-function schedulePushHistory(): void {
-  window.clearTimeout(historyTimer);
-  historyTimer = window.setTimeout(pushHistory, 420);
-}
-
 function pushHistory(): void {
-  window.clearTimeout(historyTimer);
   if (!expressionValid) {
     return;
   }
@@ -438,8 +402,7 @@ function pushHistory(): void {
   if (
     current &&
     current.mode === snapshot.mode &&
-    current.expression === snapshot.expression &&
-    PARAM_KEYS.every((key) => current.params[key] === snapshot.params[key])
+    current.expression === snapshot.expression
   ) {
     return;
   }
@@ -458,9 +421,7 @@ function travelHistory(offset: number): void {
 
   historyIndex = next;
   explorerMode = snapshot.mode;
-  params = { ...snapshot.params };
   expressionInput.value = snapshot.expression;
-  syncParamInputs();
   syncModeChrome();
   syncPresetButtons();
   applyExpression();
@@ -569,12 +530,6 @@ function syncLayerRow(): void {
   const prefix = explorerMode === "curve" ? "f(x)" : "f(x, y)";
   layerName.textContent = `${prefix} = ${expressionInput.value}`;
   syncPresetButtons();
-}
-
-function syncParamInputs(): void {
-  paramInputs.forEach((input, key) => {
-    input.value = String(params[key]);
-  });
 }
 
 function syncGridToggle(enabled: boolean): void {

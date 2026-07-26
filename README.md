@@ -6,10 +6,9 @@ Curvewalker is an interactive math landscape explorer for walking through curves
 
 - Plot 2D functions on a proper math grid with π-denominated tick labels, arrowhead axes, and a live readout tooltip.
 - Explore sampled 3D surfaces such as `sin(x) * cos(y)` and saddle fields.
-- Reshape any expression with the `A`–`D` parameters, applied as `A·f(B·x + C) + D`.
 - Inspect live coordinate, slope, signed curvature, and signed area (gradient and height on surfaces).
 - Drive the marker with the pointer or the keyboard; pan and zoom the graph.
-- Undo / redo expression and parameter changes.
+- Undo / redo expression changes.
 - Enter custom math expressions powered by `mathjs`.
 
 ## Requirements
