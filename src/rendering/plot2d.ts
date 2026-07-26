@@ -34,7 +34,8 @@ const PI_STEPS = [
   8 * Math.PI,
 ];
 
-const DEFAULT_VIEW: View = { xMin: -8.5, xMax: 8.5, yMin: -3.05, yMax: 3.05 };
+/** Default half-span on Y at reset; X is derived so one world unit is square. */
+const DEFAULT_HALF_Y = 3.05;
 
 /**
  * Flat 2D function plot drawn on a 2D canvas. Chosen over WebGL because the
@@ -44,7 +45,7 @@ const DEFAULT_VIEW: View = { xMin: -8.5, xMax: 8.5, yMin: -3.05, yMax: 3.05 };
 export class Plot2D {
   private readonly canvas: HTMLCanvasElement;
   private readonly ctx: CanvasRenderingContext2D;
-  private view: View = { ...DEFAULT_VIEW };
+  private view: View = { xMin: -8.5, xMax: 8.5, yMin: -DEFAULT_HALF_Y, yMax: DEFAULT_HALF_Y };
   private width = 1;
   private height = 1;
   private curve?: SampledCurve;
@@ -72,12 +73,25 @@ export class Plot2D {
   }
 
   resize(width: number, height: number): void {
+    const prevWidth = this.width;
+    const prevHeight = this.height;
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     this.width = Math.max(width, 1);
     this.height = Math.max(height, 1);
     this.canvas.width = Math.round(this.width * ratio);
     this.canvas.height = Math.round(this.height * ratio);
     this.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+
+    // Keep the plot center and world scale; only the window aspect changes.
+    if (prevWidth <= 1 || prevHeight <= 1) {
+      this.resetView();
+      return;
+    }
+
+    const centerX = (this.view.xMin + this.view.xMax) / 2;
+    const centerY = (this.view.yMin + this.view.yMax) / 2;
+    const scale = (this.view.xMax - this.view.xMin) / prevWidth;
+    this.setViewFromCenter(centerX, centerY, scale);
   }
 
   setCurve(curve: SampledCurve): void {
@@ -97,7 +111,8 @@ export class Plot2D {
   }
 
   resetView(): void {
-    this.view = { ...DEFAULT_VIEW };
+    const scale = (DEFAULT_HALF_Y * 2) / Math.max(this.height, 1);
+    this.setViewFromCenter(0, 0, scale);
   }
 
   /** Frame the vertical extent of the curve, keeping a little breathing room. */
@@ -123,8 +138,10 @@ export class Plot2D {
 
     const span = Math.max(max - min, 0.5);
     const padding = span * 0.18;
-    this.view.yMin = min - padding;
-    this.view.yMax = max + padding;
+    const centerX = (this.view.xMin + this.view.xMax) / 2;
+    const centerY = (min + max) / 2;
+    const scale = (span + padding * 2) / Math.max(this.height, 1);
+    this.setViewFromCenter(centerX, centerY, scale);
   }
 
   centerOn(x: number, y: number, ease = 1): void {
@@ -187,14 +204,26 @@ export class Plot2D {
     return ((this.view.yMax - y) / (this.view.yMax - this.view.yMin)) * this.height;
   }
 
+  /** One world unit maps to the same pixel length on X and Y (square grid). */
+  private setViewFromCenter(centerX: number, centerY: number, unitsPerPixel: number): void {
+    const scale = Math.max(unitsPerPixel, 1e-9);
+    const halfX = (this.width * scale) / 2;
+    const halfY = (this.height * scale) / 2;
+    this.view = {
+      xMin: centerX - halfX,
+      xMax: centerX + halfX,
+      yMin: centerY - halfY,
+      yMax: centerY + halfY,
+    };
+  }
+
   render(): void {
     const { ctx, palette } = this;
     ctx.save();
     ctx.fillStyle = palette.background;
     ctx.fillRect(0, 0, this.width, this.height);
 
-    const xTicks = this.resolveXTicks();
-    const yTicks = this.resolveYTicks();
+    const { xTicks, yTicks } = this.resolveAxisTicks();
 
     if (this.options.showGrid) {
       this.drawGrid(xTicks, yTicks);
@@ -221,21 +250,25 @@ export class Plot2D {
 
   /* ---------------------------------------------------------------- ticks */
 
-  private resolveXTicks(): { major: number; minor: number } {
-    if (this.options.snapPi) {
-      const perUnit = this.width / (this.view.xMax - this.view.xMin);
-      const major = PI_STEPS.find((step) => step * perUnit >= 78) ?? PI_STEPS[PI_STEPS.length - 1];
-      return { major, minor: major / 4 };
-    }
-    const span = this.view.xMax - this.view.xMin;
-    const major = niceStep(span, Math.max(2, Math.round(this.width / 120)));
-    return { major, minor: major / 4 };
-  }
+  /**
+   * Same major/minor step on X and Y so the grid is square and labels match.
+   * Snap-to-π only rewrites the X step (labels stay π fractions).
+   */
+  private resolveAxisTicks(): {
+    xTicks: { major: number; minor: number };
+    yTicks: { major: number; minor: number };
+  } {
+    const unitsPerPixel = (this.view.xMax - this.view.xMin) / Math.max(this.width, 1);
+    const shared = niceNumber(unitsPerPixel * 120);
+    const yTicks = { major: shared, minor: shared / 4 };
 
-  private resolveYTicks(): { major: number; minor: number } {
-    const span = this.view.yMax - this.view.yMin;
-    const major = niceStep(span, Math.max(2, Math.round(this.height / 120)));
-    return { major, minor: major / 4 };
+    if (this.options.snapPi) {
+      const major =
+        PI_STEPS.find((step) => step / unitsPerPixel >= 78) ?? PI_STEPS[PI_STEPS.length - 1];
+      return { xTicks: { major, minor: major / 4 }, yTicks };
+    }
+
+    return { xTicks: yTicks, yTicks };
   }
 
   private drawGrid(
@@ -541,8 +574,10 @@ function tickValues(min: number, max: number, step: number): number[] {
   return values;
 }
 
-function niceStep(span: number, targetCount: number): number {
-  const raw = span / Math.max(targetCount, 1);
+function niceNumber(raw: number): number {
+  if (!Number.isFinite(raw) || raw <= 0) {
+    return 1;
+  }
   const magnitude = Math.pow(10, Math.floor(Math.log10(raw)));
   const normalized = raw / magnitude;
   const multiplier = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
