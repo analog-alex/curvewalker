@@ -1,13 +1,15 @@
 # Curvewalker
 
-Curvewalker is an interactive math landscape explorer for walking through curves and surfaces in the browser. It samples user-entered expressions, renders them with Three.js, and lets you move along the generated geometry in real time.
+Curvewalker is an interactive math landscape explorer for walking through curves and surfaces in the browser. It samples user-entered expressions and lets you move along the generated geometry in real time: the 2D Graph tab draws on a 2D canvas for crisp axes and labels, and the 3D Surface tab uses Three.js.
 
 ## Features
 
-- Walk along 2D functions such as `sin(x)`, `x^2`, and Fourier-style waves.
+- Plot 2D functions on a proper math grid with π-denominated tick labels, arrowhead axes, and a live readout tooltip.
 - Explore sampled 3D surfaces such as `sin(x) * cos(y)` and saddle fields.
-- Switch between side, cinematic, and free camera views.
-- Inspect live values for position, derivative, curvature, gradient, and slope.
+- Reshape any expression with the `A`–`D` parameters, applied as `A·f(B·x + C) + D`.
+- Inspect live coordinate, slope, signed curvature, and signed area (gradient and height on surfaces).
+- Drive the marker with the pointer or the keyboard; pan and zoom the graph.
+- Undo / redo expression and parameter changes.
 - Enter custom math expressions powered by `mathjs`.
 
 ## Requirements
@@ -42,16 +44,20 @@ http://localhost:3000
 
 ## Controls
 
+- Move the pointer over the graph to place the marker; click to pin it.
 - Use `A` / `D` or the left / right arrow keys to walk along curves.
 - Use `W` / `A` / `S` / `D` or the arrow keys to move across surfaces.
+- Drag to pan and scroll to zoom the 2D graph.
+- `Pan` drags the view, `Orbit` follows the marker (orbits in 3D), `Free` leaves the view unlocked.
 - Press `Enter` in the expression field to apply a custom expression.
+- `⌘Z` / `Ctrl+Z` undoes, `⇧⌘Z` / `Ctrl+Shift+Z` redoes.
 
 ## Project Structure
 
 ```txt
 src/
   engine/       expression sampling and walker state
-  rendering/    Three.js scene management
+  rendering/    plot2d.ts (2D canvas graph) and scene.ts (Three.js surface)
   styles/       app styles
 docs/
   design.md     product and architecture notes

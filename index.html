@@ -8,40 +8,342 @@
     <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <main id="app">
-      <section class="panel expression-panel" aria-label="Function controls">
-        <div class="mode-switch" aria-label="Explorer mode">
-          <button type="button" data-mode="curve" class="active">Curve</button>
-          <button type="button" data-mode="surface">Surface</button>
+    <svg class="icon-sprite" aria-hidden="true" focusable="false">
+      <symbol id="i-logo" viewBox="0 0 24 24">
+        <path d="M3 20c3.6 0 5.4-14 9-14s5.4 14 9 14" />
+        <path d="M8.4 15.2h7.2" />
+      </symbol>
+      <symbol id="i-undo" viewBox="0 0 24 24">
+        <path d="M4 9h9.5a5.5 5.5 0 0 1 0 11H8" />
+        <path d="M7.5 5.5 4 9l3.5 3.5" />
+      </symbol>
+      <symbol id="i-redo" viewBox="0 0 24 24">
+        <path d="M20 9h-9.5a5.5 5.5 0 0 0 0 11H16" />
+        <path d="M16.5 5.5 20 9l-3.5 3.5" />
+      </symbol>
+      <symbol id="i-target" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="6.5" />
+        <circle cx="12" cy="12" r="1.6" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+      </symbol>
+      <symbol id="i-grid" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="1.5" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="1.5" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="1.5" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.1" />
+        <path
+          d="M12 2.8l1 2.4 2.5-.7 1.2 2.3 2.5.4-.4 2.5 2 1.6-1.5 2.1 1 2.4-2.4 1-.3 2.5-2.6-.2-1.6 2-2.1-1.4-2.4.9-1-2.3-2.5-.5.2-2.6-2-1.6 1.5-2.1-.9-2.4 2.4-.9.4-2.5 2.5.3z"
+        />
+      </symbol>
+      <symbol id="i-more" viewBox="0 0 24 24">
+        <circle cx="5.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="18.5" cy="12" r="1.5" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-wave" viewBox="0 0 24 24">
+        <path d="M2 12h3l2.5-7 3 14 3-10.5 2.5 5.5H22" />
+      </symbol>
+      <symbol id="i-coord" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7" />
+        <path d="M12 4.4v15.2M4.4 12h15.2" />
+      </symbol>
+      <symbol id="i-slope" viewBox="0 0 24 24">
+        <path d="M5 19 19 5" />
+        <path d="M13 5h6v6" />
+      </symbol>
+      <symbol id="i-curvature" viewBox="0 0 24 24">
+        <path d="M4 18C4 10.3 9.7 5 17 5" />
+        <path d="M13.5 5H17v3.5" />
+      </symbol>
+      <symbol id="i-area" viewBox="0 0 24 24">
+        <path d="M4 19V5l15 14z" />
+        <path d="M7 19l6-6M10 19l6-6" />
+      </symbol>
+      <symbol id="i-pan" viewBox="0 0 24 24">
+        <path
+          d="M8.5 12V6.2a1.6 1.6 0 0 1 3.2 0V11m0-.6a1.6 1.6 0 0 1 3.2 0V12m0-.4a1.6 1.6 0 0 1 3.1 0v4.1a5.5 5.5 0 0 1-5.5 5.5h-1.4a5.4 5.4 0 0 1-4-1.8l-2.6-3a1.6 1.6 0 0 1 2.3-2.2l1.7 1.6"
+        />
+      </symbol>
+      <symbol id="i-orbit" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3.4" />
+        <ellipse cx="12" cy="12" rx="9.4" ry="4.2" transform="rotate(-28 12 12)" />
+      </symbol>
+      <symbol id="i-free" viewBox="0 0 24 24">
+        <path
+          d="M4 8.4V6a2 2 0 0 1 2-2h2.4M15.6 4H18a2 2 0 0 1 2 2v2.4M20 15.6V18a2 2 0 0 1-2 2h-2.4M8.4 20H6a2 2 0 0 1-2-2v-2.4"
+        />
+      </symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24">
+        <path d="M12 5.5v13M5.5 12h13" />
+      </symbol>
+      <symbol id="i-kebab" viewBox="0 0 24 24">
+        <circle cx="12" cy="5.5" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none" />
+        <circle cx="12" cy="18.5" r="1.5" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <path d="M5 12.8 9.6 17.4 19 6.6" />
+      </symbol>
+    </svg>
+
+    <div id="app">
+      <header class="app-bar">
+        <a class="brand" href="#" aria-label="Curvewalker home">
+          <svg class="brand-mark" aria-hidden="true"><use href="#i-logo" /></svg>
+          <span class="brand-name">Curvewalker</span>
+        </a>
+
+        <div class="segmented mode-switch" role="tablist" aria-label="Explorer mode">
+          <button type="button" role="tab" data-mode="curve" aria-selected="true">2D Graph</button>
+          <button type="button" role="tab" data-mode="surface" aria-selected="false">3D Surface</button>
         </div>
-        <label id="expression-label" for="expression">y =</label>
-        <input id="expression" spellcheck="false" autocomplete="off" value="sin(x)" />
-        <div class="preset-row" aria-label="Example functions">
-          <button type="button" data-preset="0">sin</button>
-          <button type="button" data-preset="1">x^2</button>
-          <button type="button" data-preset="2">gauss</button>
-          <button type="button" data-preset="3">fourier</button>
+
+        <div class="app-bar-actions">
+          <button type="button" class="icon-button" data-action="undo" title="Undo (⌘Z)" aria-label="Undo">
+            <svg aria-hidden="true"><use href="#i-undo" /></svg>
+          </button>
+          <button type="button" class="icon-button" data-action="redo" title="Redo (⇧⌘Z)" aria-label="Redo">
+            <svg aria-hidden="true"><use href="#i-redo" /></svg>
+          </button>
+          <span class="app-bar-divider" role="presentation"></span>
+          <button type="button" class="icon-button" data-action="reset-view" title="Reset view" aria-label="Reset view">
+            <svg aria-hidden="true"><use href="#i-target" /></svg>
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            data-action="toggle-grid"
+            title="Toggle grid"
+            aria-label="Toggle grid"
+            aria-pressed="true"
+          >
+            <svg aria-hidden="true"><use href="#i-grid" /></svg>
+          </button>
+          <div class="menu-anchor">
+            <button
+              type="button"
+              class="icon-button"
+              data-action="toggle-settings"
+              title="Display settings"
+              aria-label="Display settings"
+              aria-expanded="false"
+            >
+              <svg aria-hidden="true"><use href="#i-settings" /></svg>
+            </button>
+            <div class="popover" id="settings-menu" hidden>
+              <p class="popover-title">Display</p>
+              <label class="switch-row">
+                <input type="checkbox" data-setting="grid" checked />
+                <span>Grid</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" data-setting="tooltip" checked />
+                <span>Readout tooltip</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" data-setting="tangent" />
+                <span>Tangent line</span>
+              </label>
+              <label class="switch-row">
+                <input type="checkbox" data-setting="snap" checked />
+                <span>Snap labels to π</span>
+              </label>
+            </div>
+          </div>
+          <div class="menu-anchor">
+            <button
+              type="button"
+              class="icon-button"
+              data-action="toggle-overflow"
+              title="More"
+              aria-label="More actions"
+              aria-expanded="false"
+            >
+              <svg aria-hidden="true"><use href="#i-more" /></svg>
+            </button>
+            <div class="popover" id="overflow-menu" hidden>
+              <button type="button" class="menu-item" data-action="copy-expression">Copy expression</button>
+              <button type="button" class="menu-item" data-action="fit-view">Fit curve to view</button>
+              <button type="button" class="menu-item" data-action="reset-all">Reset everything</button>
+            </div>
+          </div>
         </div>
-        <p id="error" class="error" role="status" aria-live="polite"></p>
-      </section>
+      </header>
 
-      <section class="panel hud" aria-label="Walker readout">
-        <dl>
-          <div><dt id="hud-label-x">x</dt><dd id="hud-x">0.000</dd></div>
-          <div><dt id="hud-label-y">y</dt><dd id="hud-y">0.000</dd></div>
-          <div><dt id="hud-label-derivative">dy/dx</dt><dd id="hud-derivative">0.000</dd></div>
-          <div><dt id="hud-label-curvature">curvature</dt><dd id="hud-curvature">0.000</dd></div>
-          <div><dt id="hud-label-arc">arc</dt><dd id="hud-arc">0.000</dd></div>
-        </dl>
-      </section>
+      <div class="stage">
+        <canvas id="plot" aria-label="Interactive 2D function graph"></canvas>
+        <canvas id="scene" aria-label="Interactive 3D surface scene" hidden></canvas>
 
-      <section class="panel camera-panel" aria-label="Camera mode">
-        <button type="button" data-camera="side" class="active">Side</button>
-        <button type="button" data-camera="cinematic">Cinematic</button>
-        <button type="button" data-camera="free">Free</button>
-      </section>
+        <section class="card function-card" aria-label="Function controls">
+          <header class="card-head">
+            <h2>Function</h2>
+            <div class="menu-anchor">
+              <button
+                type="button"
+                class="icon-button subtle"
+                data-action="toggle-function-menu"
+                aria-label="Function options"
+                aria-expanded="false"
+              >
+                <svg aria-hidden="true"><use href="#i-more" /></svg>
+              </button>
+              <div class="popover align-end" id="function-menu" hidden>
+                <button type="button" class="menu-item" data-action="copy-expression">Copy expression</button>
+                <button type="button" class="menu-item" data-action="reset-params">Reset parameters</button>
+              </div>
+            </div>
+          </header>
 
-      <canvas id="scene" aria-label="Interactive function walking scene"></canvas>
-    </main>
+          <div class="expression-row">
+            <label id="expression-label" for="expression">f(x) =</label>
+            <input id="expression" spellcheck="false" autocomplete="off" autocapitalize="off" value="sin(x)" />
+          </div>
+
+          <div class="param-row" aria-label="Parameters" title="Shapes the plot as A·f(B·x + C) + D">
+            <span class="param-chip">
+              <span class="param-name">A</span><span class="param-equals">=</span>
+              <input type="text" inputmode="decimal" data-param="A" value="1" aria-label="Parameter A" />
+            </span>
+            <span class="param-chip">
+              <span class="param-name">B</span><span class="param-equals">=</span>
+              <input type="text" inputmode="decimal" data-param="B" value="1" aria-label="Parameter B" />
+            </span>
+            <span class="param-chip">
+              <span class="param-name">C</span><span class="param-equals">=</span>
+              <input type="text" inputmode="decimal" data-param="C" value="0" aria-label="Parameter C" />
+            </span>
+            <span class="param-chip">
+              <span class="param-name">D</span><span class="param-equals">=</span>
+              <input type="text" inputmode="decimal" data-param="D" value="0" aria-label="Parameter D" />
+            </span>
+          </div>
+
+          <p id="error" class="error" role="status" aria-live="polite"></p>
+
+          <div class="card-divider" role="presentation"></div>
+
+          <h3 class="card-subhead">Presets</h3>
+          <div class="preset-grid" aria-label="Example functions">
+            <button type="button" data-preset="0"></button>
+            <button type="button" data-preset="1"></button>
+            <button type="button" data-preset="2"></button>
+            <button type="button" data-preset="3"></button>
+            <button type="button" data-preset="4"></button>
+            <button type="button" data-preset="5"></button>
+            <button type="button" data-preset="6"></button>
+            <button type="button" data-preset="7"></button>
+            <button type="button" data-preset="8"></button>
+          </div>
+        </section>
+
+        <section class="card inspector-card" aria-label="Inspector">
+          <header class="card-head">
+            <h2>
+              <svg class="card-head-icon" aria-hidden="true"><use href="#i-wave" /></svg>
+              Inspector
+            </h2>
+            <div class="menu-anchor">
+              <button
+                type="button"
+                class="icon-button subtle"
+                data-action="toggle-inspector-menu"
+                aria-label="Inspector options"
+                aria-expanded="false"
+              >
+                <svg aria-hidden="true"><use href="#i-more" /></svg>
+              </button>
+              <div class="popover align-end" id="inspector-menu" hidden>
+                <button type="button" class="menu-item" data-action="copy-readout">Copy readout</button>
+                <button type="button" class="menu-item" data-action="center-marker">Center marker</button>
+              </div>
+            </div>
+          </header>
+
+          <div class="card-divider" role="presentation"></div>
+
+          <dl class="readout">
+            <div class="readout-row">
+              <dt><svg aria-hidden="true"><use href="#i-coord" /></svg><span id="readout-label-0">Coordinate</span></dt>
+              <dd id="readout-value-0">(0.000, 0.000)</dd>
+            </div>
+            <div class="readout-row">
+              <dt><svg aria-hidden="true"><use href="#i-slope" /></svg><span id="readout-label-1">Slope</span></dt>
+              <dd id="readout-value-1">0.000</dd>
+            </div>
+            <div class="readout-row">
+              <dt>
+                <svg aria-hidden="true"><use href="#i-curvature" /></svg><span id="readout-label-2">Curvature</span>
+              </dt>
+              <dd id="readout-value-2">0.000</dd>
+            </div>
+            <div class="readout-row">
+              <dt><svg aria-hidden="true"><use href="#i-area" /></svg><span id="readout-label-3">Area</span></dt>
+              <dd id="readout-value-3">0.000</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card layers-card" aria-label="Layers">
+          <header class="card-head">
+            <h2>Layers</h2>
+            <button
+              type="button"
+              class="icon-button subtle"
+              data-action="add-layer"
+              aria-label="Add layer"
+              title="Multiple layers are not available yet"
+              disabled
+            >
+              <svg aria-hidden="true"><use href="#i-plus" /></svg>
+            </button>
+          </header>
+
+          <div class="layer-row">
+            <label class="checkbox">
+              <input type="checkbox" id="layer-visible" checked />
+              <span class="checkbox-box" aria-hidden="true">
+                <svg><use href="#i-check" /></svg>
+              </span>
+              <span class="sr-only">Show layer</span>
+            </label>
+            <span class="layer-swatch" aria-hidden="true"></span>
+            <span class="layer-name" id="layer-name">f(x) = sin(x)</span>
+            <div class="menu-anchor">
+              <button
+                type="button"
+                class="icon-button subtle"
+                data-action="toggle-layer-menu"
+                aria-label="Layer options"
+                aria-expanded="false"
+              >
+                <svg aria-hidden="true"><use href="#i-kebab" /></svg>
+              </button>
+              <div class="popover align-end drop-up" id="layer-menu" hidden>
+                <button type="button" class="menu-item" data-action="copy-expression">Copy expression</button>
+                <button type="button" class="menu-item" data-action="fit-view">Fit to view</button>
+                <button type="button" class="menu-item" data-action="reset-all">Reset layer</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card tool-card" aria-label="Navigation mode">
+          <div class="segmented tool-switch">
+            <button type="button" data-camera="side" class="active">
+              <svg aria-hidden="true"><use href="#i-pan" /></svg><span>Pan</span>
+            </button>
+            <button type="button" data-camera="cinematic">
+              <svg aria-hidden="true"><use href="#i-orbit" /></svg><span>Orbit</span>
+            </button>
+            <button type="button" data-camera="free">
+              <svg aria-hidden="true"><use href="#i-free" /></svg><span>Free</span>
+            </button>
+          </div>
+        </section>
+      </div>
+    </div>
   </body>
 </html>

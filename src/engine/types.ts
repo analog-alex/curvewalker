@@ -13,6 +13,14 @@ export interface RuntimeContext {
   renderer: WebGLRenderer;
 }
 
+/** Free parameters that can be referenced as A, B, C, D inside an expression. */
+export interface CurveParams {
+  A: number;
+  B: number;
+  C: number;
+  D: number;
+}
+
 export interface SamplePoint {
   x: number;
   y: number;
@@ -20,13 +28,18 @@ export interface SamplePoint {
   secondDerivative: number;
   curvature: number;
   arcLength: number;
+  /** Signed area under the curve accumulated from x = 0 to this point. */
+  area: number;
   valid: boolean;
 }
 
 export interface SampledCurve {
   expression: string;
+  params: CurveParams;
   points: SamplePoint[];
   totalArcLength: number;
+  domainMin: number;
+  domainMax: number;
   minY: number;
   maxY: number;
 }
@@ -43,6 +56,7 @@ export interface SurfacePoint {
 
 export interface SampledSurface {
   expression: string;
+  params: CurveParams;
   points: SurfacePoint[];
   resolution: number;
   domainMin: number;

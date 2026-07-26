@@ -1,5 +1,5 @@
 import type { SamplePoint, SampledCurve, SampledSurface, SurfacePoint } from "./types";
-import { getPointAtArcLength, getSurfacePoint } from "./math";
+import { getPointAtArcLength, getPointAtX, getSurfacePoint } from "./math";
 
 export class WalkerState {
   private curve: SampledCurve;
@@ -16,10 +16,16 @@ export class WalkerState {
   }
 
   setCurve(curve: SampledCurve): void {
-    const normalized = this.curve.totalArcLength > 0 ? this.arcLength / this.curve.totalArcLength : 0.5;
+    const x = this.point.x;
     this.curve = curve;
-    this.arcLength = normalized * curve.totalArcLength;
-    this.point = getPointAtArcLength(curve, this.arcLength);
+    this.moveToX(x);
+  }
+
+  /** Cursor-driven placement: jump to the sample nearest the given x. */
+  moveToX(x: number): SamplePoint {
+    this.point = getPointAtX(this.curve, x);
+    this.arcLength = this.point.arcLength;
+    return this.point;
   }
 
   setDirection(direction: number): void {
