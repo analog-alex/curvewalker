@@ -1,9 +1,56 @@
+/* ==========================================================================
+   Curvewalker — design tokens
+   Warm paper ground, crimson accent, serif for mathematics, sans for chrome.
+   ========================================================================== */
+
 :root {
-  color-scheme: dark;
-  font-family:
-    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: #060712;
-  color: #edf7ff;
+  color-scheme: light;
+
+  /* Ground */
+  --paper: #faf6ec;
+  --paper-plot: #fbf8f0;
+  --paper-bar: #fcfaf4;
+  --card: #fdfbf6;
+
+  /* Ink */
+  --ink: #2f2b25;
+  --ink-soft: #6c6357;
+  --ink-muted: #9c9284;
+
+  /* Accent */
+  --accent: #a72d26;
+  --accent-hover: #8f241e;
+  --accent-tint: rgba(167, 45, 38, 0.08);
+  --accent-ring: rgba(167, 45, 38, 0.18);
+
+  /* Lines */
+  --line: #e7dfcb;
+  --line-strong: #d9cfb6;
+  --line-faint: #efe9da;
+
+  /* Elevation */
+  --shadow-card: 0 1px 2px rgba(80, 63, 30, 0.04), 0 10px 30px rgba(80, 63, 30, 0.08);
+  --shadow-pop: 0 2px 6px rgba(80, 63, 30, 0.08), 0 16px 40px rgba(80, 63, 30, 0.14);
+  --shadow-accent: 0 1px 2px rgba(120, 30, 24, 0.18), 0 8px 20px rgba(120, 30, 24, 0.18);
+
+  /* Geometry */
+  --radius-card: 14px;
+  --radius-control: 10px;
+  --radius-pill: 999px;
+  --bar-height: 64px;
+  --gutter: 22px;
+
+  /* Type */
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, ui-serif,
+    serif;
+
+  font-family: var(--font-sans);
+  background: var(--paper);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 * {
@@ -15,184 +62,745 @@ body {
   overflow: hidden;
   min-width: 320px;
   min-height: 100vh;
+  background: var(--paper);
 }
 
 button,
 input {
   font: inherit;
+  color: inherit;
 }
 
-#app,
-#scene {
+.icon-sprite {
+  display: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Every inline icon inherits stroke styling from this base. Wrapped in :where()
+   so it carries zero specificity and per-component sizing always wins. */
+:where(svg[aria-hidden="true"], .brand-mark) {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+
+/* ==========================================================================
+   Shell
+   ========================================================================== */
+
+#app {
+  display: flex;
+  flex-direction: column;
   width: 100vw;
   height: 100vh;
 }
 
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+#plot,
 #scene {
   display: block;
-  background:
-    radial-gradient(circle at 25% 18%, rgba(43, 255, 212, 0.14), transparent 30rem),
-    radial-gradient(circle at 78% 70%, rgba(247, 71, 255, 0.12), transparent 28rem),
-    #060712;
+  width: 100%;
+  height: 100%;
 }
 
-.panel {
-  position: fixed;
-  z-index: 2;
-  border: 1px solid rgba(156, 218, 255, 0.22);
-  border-radius: 8px;
-  background: rgba(5, 9, 22, 0.72);
-  box-shadow: 0 18px 60px rgba(0, 0, 0, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(18px);
+#plot[hidden],
+#scene[hidden] {
+  display: none;
 }
 
-.expression-panel {
-  top: 18px;
-  left: 18px;
-  width: min(460px, calc(100vw - 36px));
-  padding: 14px;
+#plot {
+  touch-action: none;
+  cursor: crosshair;
 }
 
-.expression-panel label {
-  display: inline-block;
-  margin: 0 8px 10px 0;
-  color: #77ffe0;
-  font-weight: 700;
+#plot.is-panning {
+  cursor: grabbing;
+}
+
+/* ==========================================================================
+   App bar
+   ========================================================================== */
+
+.app-bar {
+  position: relative;
+  z-index: 20;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 16px;
+  height: var(--bar-height);
+  padding: 0 20px;
+  background: var(--paper-bar);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: start;
+  text-decoration: none;
+  color: var(--accent);
+}
+
+.brand-mark {
+  width: 26px;
+  height: 26px;
+  stroke-width: 1.7;
+}
+
+/* Sized for the full "Curvewalker" wordmark so it never crowds the centered
+   mode switch; the mark alone carries the brand below 900px. */
+.brand-name {
+  font-family: var(--font-serif);
+  font-size: 1.24rem;
+  letter-spacing: 0.045em;
+  white-space: nowrap;
+  color: var(--accent);
+}
+
+.app-bar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-self: end;
+}
+
+.app-bar-divider {
+  width: 1px;
+  height: 22px;
+  margin: 0 8px;
+  background: var(--line-strong);
+}
+
+/* ==========================================================================
+   Segmented controls
+   ========================================================================== */
+
+.segmented {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  background: rgba(233, 225, 207, 0.55);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.segmented button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 22px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-size: 0.94rem;
+  font-weight: 500;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.segmented button:hover:not(.active):not([aria-selected="true"]) {
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.segmented button.active,
+.segmented button[aria-selected="true"] {
+  color: #fff;
+  background: var(--accent);
+  box-shadow: var(--shadow-accent);
+}
+
+.segmented button svg {
+  width: 17px;
+  height: 17px;
 }
 
 .mode-switch {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 10px;
+  justify-self: center;
 }
 
-.expression-panel input {
-  width: calc(100% - 42px);
+/* ==========================================================================
+   Icon buttons
+   ========================================================================== */
+
+.icon-button {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--ink-soft);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.icon-button:hover:not(:disabled) {
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.icon-button[aria-expanded="true"] {
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+
+/* Toggle buttons render their "off" state as dimmed rather than filled. */
+.icon-button[aria-pressed="false"] {
+  color: var(--ink-muted);
+  background: transparent;
+  opacity: 0.55;
+}
+
+.icon-button:disabled {
+  color: var(--ink-muted);
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.icon-button.subtle {
+  width: 28px;
+  height: 28px;
+}
+
+.icon-button.subtle svg {
+  width: 17px;
+  height: 17px;
+}
+
+:where(button, input, a):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Cards
+   ========================================================================== */
+
+.card {
+  position: absolute;
+  z-index: 10;
+  padding: 16px 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.card-head h2 {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  font-size: 1.06rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.card-head-icon {
+  color: var(--accent);
+  width: 19px;
+  height: 19px;
+}
+
+.card-divider {
+  height: 1px;
+  margin: 14px 0;
+  background: var(--line-faint);
+}
+
+.card-subhead {
+  margin: 0 0 10px;
+  font-size: 0.92rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.function-card {
+  top: var(--gutter);
+  left: var(--gutter);
+  width: 344px;
+}
+
+.inspector-card {
+  top: var(--gutter);
+  right: var(--gutter);
+  width: 340px;
+}
+
+.layers-card {
+  bottom: var(--gutter);
+  left: var(--gutter);
+  width: 330px;
+}
+
+.tool-card {
+  right: var(--gutter);
+  bottom: var(--gutter);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.tool-card .segmented {
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+
+.tool-card .segmented button {
+  padding: 0 20px;
+  min-height: 38px;
+}
+
+/* ==========================================================================
+   Function card
+   ========================================================================== */
+
+.expression-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+#expression-label {
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+#expression {
+  flex: 1;
   min-width: 0;
-  color: #f6fbff;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(151, 213, 255, 0.28);
-  border-radius: 6px;
-  padding: 9px 10px;
+  padding: 10px 12px;
+  font-family: var(--font-serif);
+  font-size: 1.18rem;
+  color: var(--accent);
+  background: #fffdf8;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
   outline: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-.expression-panel input:focus {
-  border-color: rgba(87, 242, 255, 0.9);
-  box-shadow: 0 0 0 3px rgba(87, 242, 255, 0.16);
+#expression:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
 }
 
-.expression-panel input.invalid {
-  border-color: rgba(255, 95, 124, 0.9);
+#expression.invalid {
+  border-color: var(--accent);
+  background: var(--accent-tint);
 }
 
-.preset-row {
+.param-row {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
+  margin-top: 12px;
 }
 
-button {
-  min-height: 34px;
-  color: #dff7ff;
-  cursor: pointer;
-  border: 1px solid rgba(151, 213, 255, 0.25);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.08);
+.param-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  padding: 7px 6px;
+  background: #fffdf8;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-serif);
+  font-size: 0.95rem;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
-button:hover,
-button.active {
-  color: #06101c;
-  background: #77ffe0;
-  border-color: #77ffe0;
+.param-chip:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+.param-name {
+  color: var(--ink);
+}
+
+.param-equals {
+  color: var(--ink-muted);
+}
+
+.param-chip input {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--accent);
+  font-family: var(--font-serif);
+  font-variant-numeric: tabular-nums;
+  background: transparent;
+  border: 0;
+  outline: none;
 }
 
 .error {
-  min-height: 18px;
+  min-height: 1.05rem;
   margin: 10px 0 0;
-  color: #ff7890;
-  font-size: 0.86rem;
+  color: var(--accent);
+  font-size: 0.82rem;
+  line-height: 1.3;
 }
 
-.hud {
-  right: 18px;
-  top: 18px;
-  width: min(310px, calc(100vw - 36px));
-  padding: 10px 12px;
-}
-
-.hud dl {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px 14px;
+.error:empty {
+  min-height: 0;
   margin: 0;
 }
 
-.hud div {
-  min-width: 0;
-}
-
-.hud dt {
-  color: #9ab9d0;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-}
-
-.hud dd {
-  margin: 2px 0 0;
-  color: #f8fbff;
-  font-variant-numeric: tabular-nums;
-  font-size: 1.02rem;
-}
-
-.camera-panel {
-  right: 18px;
-  bottom: 18px;
+.preset-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  width: min(310px, calc(100vw - 36px));
-  padding: 10px;
 }
 
-@media (max-width: 760px) {
-  .expression-panel {
-    top: 12px;
-    left: 12px;
-    width: calc(100vw - 24px);
+.preset-grid button {
+  min-height: 34px;
+  padding: 0 6px;
+  color: var(--ink);
+  background: #fffdf8;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+  font-family: var(--font-serif);
+  font-size: 0.98rem;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.preset-grid button:hover:not(.active) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.preset-grid button.active {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: var(--shadow-accent);
+}
+
+/* ==========================================================================
+   Inspector card
+   ========================================================================== */
+
+.readout {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+}
+
+.readout-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.readout-row dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.readout-row dt svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.readout-row dd {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Layers card
+   ========================================================================== */
+
+.layer-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 14px;
+  padding: 8px 6px 8px 8px;
+  border-radius: var(--radius-control);
+  transition: background-color 120ms ease;
+}
+
+.layer-row:hover {
+  background: rgba(233, 225, 207, 0.36);
+}
+
+.checkbox {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.checkbox input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.checkbox-box {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  background: #fffdf8;
+  border: 1.5px solid var(--line-strong);
+  border-radius: 6px;
+  transition: background-color 120ms ease, border-color 120ms ease;
+}
+
+.checkbox-box svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.checkbox input:checked + .checkbox-box {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.checkbox input:checked + .checkbox-box svg {
+  opacity: 1;
+}
+
+.checkbox input:focus-visible + .checkbox-box {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.layer-swatch {
+  width: 30px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.layer-name {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-serif);
+  font-size: 1.02rem;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Popovers
+   ========================================================================== */
+
+.menu-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 40;
+  min-width: 196px;
+  padding: 6px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-pop);
+}
+
+.popover[hidden] {
+  display: none;
+}
+
+.popover.align-end {
+  left: auto;
+  right: 0;
+}
+
+.popover.drop-up {
+  top: auto;
+  bottom: calc(100% + 8px);
+}
+
+.app-bar-actions .popover {
+  left: auto;
+  right: 0;
+}
+
+.popover-title {
+  margin: 4px 8px 8px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.menu-item {
+  display: block;
+  width: 100%;
+  padding: 8px 10px;
+  text-align: left;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.menu-item:hover {
+  color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.switch-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+
+.switch-row:hover {
+  background: var(--accent-tint);
+}
+
+.switch-row input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* ==========================================================================
+   Responsive
+   ========================================================================== */
+
+@media (max-width: 1180px) {
+  .function-card,
+  .inspector-card {
+    width: 300px;
   }
 
-  .hud {
+  .layers-card {
+    width: 300px;
+  }
+}
+
+@media (max-width: 900px) {
+  :root {
+    --gutter: 12px;
+  }
+
+  .brand-name {
+    display: none;
+  }
+
+  .segmented button {
+    padding: 0 14px;
+  }
+
+  .function-card,
+  .inspector-card,
+  .layers-card {
+    width: min(320px, calc(100vw - 24px));
+  }
+
+  .inspector-card {
     top: auto;
-    right: 12px;
-    bottom: 76px;
-    width: calc(100vw - 24px);
+    bottom: calc(var(--gutter) + 132px);
   }
 
-  .hud dl {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 8px;
-  }
-
-  .hud dd {
-    font-size: 0.86rem;
-  }
-
-  .camera-panel {
-    right: 12px;
-    bottom: 12px;
-    width: calc(100vw - 24px);
+  .layers-card {
+    bottom: calc(var(--gutter) + 60px);
   }
 }
 
-@media (max-width: 520px) {
-  .preset-row {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 640px) {
+  .app-bar {
+    grid-template-columns: auto 1fr auto;
+    padding: 0 10px;
   }
 
-  .hud dt {
-    font-size: 0.62rem;
+  .app-bar-actions .icon-button:not([data-action="toggle-overflow"]) {
+    display: none;
+  }
+
+  .app-bar-divider {
+    display: none;
+  }
+
+  .tool-card .segmented button {
+    padding: 0 12px;
+  }
+
+  .tool-card .segmented button span {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0.01ms !important;
   }
 }

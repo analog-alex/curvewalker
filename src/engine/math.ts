@@ -1,9 +1,15 @@
 import { compile } from "mathjs";
-import type { SamplePoint, SampledCurve, SampledSurface, SurfacePoint } from "./types";
+import type {
+  CurveParams,
+  SamplePoint,
+  SampledCurve,
+  SampledSurface,
+  SurfacePoint,
+} from "./types";
 
 const DOMAIN_MIN = -10;
 const DOMAIN_MAX = 10;
-const SAMPLE_COUNT = 900;
+const SAMPLE_COUNT = 1400;
 const DERIVATIVE_STEP = 0.001;
 const MAX_ABS_Y = 40;
 const SURFACE_DOMAIN_MIN = -6;
@@ -11,12 +17,18 @@ const SURFACE_DOMAIN_MAX = 6;
 const SURFACE_RESOLUTION = 96;
 const MAX_ABS_Z = 24;
 
+export const DEFAULT_PARAMS: CurveParams = { A: 1, B: 1, C: 0, D: 0 };
+
 type Evaluator = (x: number) => number;
 type SurfaceEvaluator = (x: number, y: number) => number;
 
-export function sampleExpression(expression: string): SampledCurve {
-  const evaluator = createEvaluator(expression);
+export function sampleExpression(
+  expression: string,
+  params: CurveParams = DEFAULT_PARAMS,
+): SampledCurve {
+  const evaluator = createEvaluator(expression, params);
   const points: SamplePoint[] = [];
+  const step = (DOMAIN_MAX - DOMAIN_MIN) / (SAMPLE_COUNT - 1);
   let previous: SamplePoint | undefined;
   let totalArcLength = 0;
   let minY = Number.POSITIVE_INFINITY;
@@ -28,8 +40,9 @@ export function sampleExpression(expression: string): SampledCurve {
     const y = sanitizeValue(evaluator(x));
     const derivative = finiteDerivative(evaluator, x);
     const secondDerivative = finiteSecondDerivative(evaluator, x);
+    // Signed curvature of a plane curve, so concave-down reads negative.
     const curvature = Number.isFinite(y)
-      ? Math.abs(secondDerivative) / Math.pow(1 + derivative * derivative, 1.5)
+      ? secondDerivative / Math.pow(1 + derivative * derivative, 1.5)
       : 0;
 
     if (previous && Number.isFinite(previous.y) && Number.isFinite(y)) {
@@ -43,6 +56,7 @@ export function sampleExpression(expression: string): SampledCurve {
       secondDerivative,
       curvature: Number.isFinite(curvature) ? curvature : 0,
       arcLength: totalArcLength,
+      area: 0,
       valid: Number.isFinite(y),
     };
 
@@ -59,14 +73,72 @@ export function sampleExpression(expression: string): SampledCurve {
     throw new Error("The expression did not produce visible real values.");
   }
 
+  accumulateSignedArea(points, step);
+
   return {
     expression,
+    params: { ...params },
     points,
     totalArcLength,
+    domainMin: DOMAIN_MIN,
+    domainMax: DOMAIN_MAX,
     minY,
     maxY,
   };
 }
+
+/**
+ * Trapezoidal integral of the curve, accumulated outward from x = 0 so that
+ * the reported area is the signed area between the axis and the curve.
+ */
+function accumulateSignedArea(points: SamplePoint[], step: number): void {
+  let zeroIndex = 0;
+  let bestDistance = Number.POSITIVE_INFINITY;
+  for (let index = 0; index < points.length; index += 1) {
+    const distance = Math.abs(points[index].x);
+    if (distance < bestDistance) {
+      bestDistance = distance;
+      zeroIndex = index;
+    }
+  }
+
+  let running = 0;
+  for (let index = zeroIndex + 1; index < points.length; index += 1) {
+    running += trapezoid(points[index - 1], points[index], step);
+    points[index].area = running;
+  }
+
+  running = 0;
+  for (let index = zeroIndex - 1; index >= 0; index -= 1) {
+    running -= trapezoid(points[index], points[index + 1], step);
+    points[index].area = running;
+  }
+}
+
+function trapezoid(a: SamplePoint, b: SamplePoint, step: number): number {
+  if (!a.valid || !b.valid) {
+    return 0;
+  }
+  return ((a.y + b.y) / 2) * step;
+}
+
+/** Nearest-neighbour interpolated lookup, used by the cursor-driven marker. */
+export function getPointAtX(curve: SampledCurve, x: number): SamplePoint {
+  const clamped = clamp(x, curve.domainMin, curve.domainMax);
+  const span = curve.domainMax - curve.domainMin;
+  const position = ((clamped - curve.domainMin) / span) * (curve.points.length - 1);
+  const low = Math.floor(position);
+  const high = Math.min(curve.points.length - 1, low + 1);
+  const previous = curve.points[low];
+  const next = curve.points[high];
+
+  if (!previous || !next || previous === next) {
+    return previous ?? next;
+  }
+
+  return interpolatePoints(previous, next, position - low);
+}
+
 
 export function getPointAtArcLength(curve: SampledCurve, arcLength: number): SamplePoint {
   const target = wrapArcLength(curve, arcLength);
@@ -89,19 +161,27 @@ export function getPointAtArcLength(curve: SampledCurve, arcLength: number): Sam
   }
 
   const mix = (target - previous.arcLength) / (next.arcLength - previous.arcLength);
+  return { ...interpolatePoints(previous, next, mix), arcLength: target };
+}
+
+function interpolatePoints(previous: SamplePoint, next: SamplePoint, mix: number): SamplePoint {
   return {
     x: lerp(previous.x, next.x, mix),
     y: lerp(previous.y, next.y, mix),
     derivative: lerp(previous.derivative, next.derivative, mix),
     secondDerivative: lerp(previous.secondDerivative, next.secondDerivative, mix),
     curvature: lerp(previous.curvature, next.curvature, mix),
-    arcLength: target,
+    arcLength: lerp(previous.arcLength, next.arcLength, mix),
+    area: lerp(previous.area, next.area, mix),
     valid: previous.valid && next.valid,
   };
 }
 
-export function sampleSurfaceExpression(expression: string): SampledSurface {
-  const evaluator = createSurfaceEvaluator(expression);
+export function sampleSurfaceExpression(
+  expression: string,
+  params: CurveParams = DEFAULT_PARAMS,
+): SampledSurface {
+  const evaluator = createSurfaceEvaluator(expression, params);
   const points: SurfacePoint[] = [];
   let minZ = Number.POSITIVE_INFINITY;
   let maxZ = Number.NEGATIVE_INFINITY;
@@ -142,6 +222,7 @@ export function sampleSurfaceExpression(expression: string): SampledSurface {
 
   return {
     expression,
+    params: { ...params },
     points,
     resolution: SURFACE_RESOLUTION,
     domainMin: SURFACE_DOMAIN_MIN,
@@ -161,44 +242,50 @@ export function getSurfacePoint(surface: SampledSurface, x: number, y: number): 
   return surface.points[row * surface.resolution + column];
 }
 
-function createEvaluator(expression: string): Evaluator {
+/**
+ * Parameters are applied as an envelope around the typed expression,
+ * y = A·f(B·x + C) + D, so the input can stay as clean as "sin(x)" while the
+ * A–D chips still reshape the plot. Derivatives are taken from the wrapped
+ * evaluator, so they describe the transformed curve rather than the raw one.
+ */
+function createEvaluator(expression: string, params: CurveParams): Evaluator {
   const compiled = compile(expression.trim() || "sin(x)");
+  const scope: Record<string, number> = { x: 0 };
   return (x: number) => {
-    const result = compiled.evaluate({ x });
-    if (typeof result === "number") {
-      return result;
-    }
-
-    if (typeof result?.toNumber === "function") {
-      return result.toNumber();
-    }
-
-    if (typeof result?.re === "number" && Math.abs(result.im ?? 0) < 1e-8) {
-      return result.re;
-    }
-
-    return Number.NaN;
+    scope.x = params.B * x + params.C;
+    return params.A * toRealNumber(compiled.evaluate(scope)) + params.D;
   };
 }
 
-function createSurfaceEvaluator(expression: string): SurfaceEvaluator {
+function createSurfaceEvaluator(expression: string, params: CurveParams): SurfaceEvaluator {
   const compiled = compile(expression.trim() || "sin(x) * cos(y)");
+  const scope: Record<string, number> = { x: 0, y: 0 };
   return (x: number, y: number) => {
-    const result = compiled.evaluate({ x, y });
-    if (typeof result === "number") {
-      return result;
-    }
-
-    if (typeof result?.toNumber === "function") {
-      return result.toNumber();
-    }
-
-    if (typeof result?.re === "number" && Math.abs(result.im ?? 0) < 1e-8) {
-      return result.re;
-    }
-
-    return Number.NaN;
+    scope.x = params.B * x + params.C;
+    scope.y = params.B * y + params.C;
+    return params.A * toRealNumber(compiled.evaluate(scope)) + params.D;
   };
+}
+
+function toRealNumber(result: unknown): number {
+  if (typeof result === "number") {
+    return result;
+  }
+
+  if (typeof result === "boolean") {
+    return Number(result);
+  }
+
+  const candidate = result as { toNumber?: () => number; re?: number; im?: number } | null;
+  if (typeof candidate?.toNumber === "function") {
+    return candidate.toNumber();
+  }
+
+  if (typeof candidate?.re === "number" && Math.abs(candidate.im ?? 0) < 1e-8) {
+    return candidate.re;
+  }
+
+  return Number.NaN;
 }
 
 function finiteDerivative(evaluator: Evaluator, x: number): number {
