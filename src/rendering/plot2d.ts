@@ -55,8 +55,8 @@ const DEFAULT_VIEW: View = { xMin: -8.5, xMax: 8.5, yMin: -3.05, yMax: 3.05 };
 
 /**
  * Flat 2D function plot drawn on a 2D canvas. Chosen over WebGL because the
- * design calls for crisp hairline axes, π-denominated tick labels and text
- * tooltips, all of which are cheap and pixel-sharp here.
+ * design calls for crisp hairline axes, decimal (or optional π) tick labels
+ * and text tooltips, all of which are cheap and pixel-sharp here.
  */
 export class Plot2D {
   private readonly canvas: HTMLCanvasElement;
@@ -71,7 +71,7 @@ export class Plot2D {
     showGrid: true,
     showTooltip: true,
     showTangent: false,
-    snapPi: true,
+    snapPi: false,
   };
 
   constructor(canvas: HTMLCanvasElement) {
@@ -234,8 +234,13 @@ export class Plot2D {
   /* ---------------------------------------------------------------- ticks */
 
   private resolveXTicks(): { major: number; minor: number } {
-    const perUnit = this.width / (this.view.xMax - this.view.xMin);
-    const major = PI_STEPS.find((step) => step * perUnit >= 78) ?? PI_STEPS[PI_STEPS.length - 1];
+    if (this.options.snapPi) {
+      const perUnit = this.width / (this.view.xMax - this.view.xMin);
+      const major = PI_STEPS.find((step) => step * perUnit >= 78) ?? PI_STEPS[PI_STEPS.length - 1];
+      return { major, minor: major / 4 };
+    }
+    const span = this.view.xMax - this.view.xMin;
+    const major = niceStep(span, Math.max(2, Math.round(this.width / 120)));
     return { major, minor: major / 4 };
   }
 

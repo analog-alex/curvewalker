@@ -428,53 +428,6 @@ input {
   background: var(--accent-tint);
 }
 
-.param-row {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.param-chip {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  min-width: 0;
-  padding: 7px 6px;
-  background: #fffdf8;
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-pill);
-  font-family: var(--font-serif);
-  font-size: 0.95rem;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
-}
-
-.param-chip:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-ring);
-}
-
-.param-name {
-  color: var(--ink);
-}
-
-.param-equals {
-  color: var(--ink-muted);
-}
-
-.param-chip input {
-  width: 100%;
-  min-width: 0;
-  padding: 0;
-  color: var(--accent);
-  font-family: var(--font-serif);
-  font-variant-numeric: tabular-nums;
-  background: transparent;
-  border: 0;
-  outline: none;
-}
-
 .error {
   min-height: 1.05rem;
   margin: 10px 0 0;

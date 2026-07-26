@@ -148,7 +148,7 @@
                 <span>Tangent line</span>
               </label>
               <label class="switch-row">
-                <input type="checkbox" data-setting="snap" checked />
+                <input type="checkbox" data-setting="snap" />
                 <span>Snap labels to π</span>
               </label>
             </div>
@@ -192,7 +192,6 @@
               </button>
               <div class="popover align-end" id="function-menu" hidden>
                 <button type="button" class="menu-item" data-action="copy-expression">Copy expression</button>
-                <button type="button" class="menu-item" data-action="reset-params">Reset parameters</button>
               </div>
             </div>
           </header>
@@ -200,25 +199,6 @@
           <div class="expression-row">
             <label id="expression-label" for="expression">f(x) =</label>
             <input id="expression" spellcheck="false" autocomplete="off" autocapitalize="off" value="sin(x)" />
-          </div>
-
-          <div class="param-row" aria-label="Parameters" title="Shapes the plot as A·f(B·x + C) + D">
-            <span class="param-chip">
-              <span class="param-name">A</span><span class="param-equals">=</span>
-              <input type="text" inputmode="decimal" data-param="A" value="1" aria-label="Parameter A" />
-            </span>
-            <span class="param-chip">
-              <span class="param-name">B</span><span class="param-equals">=</span>
-              <input type="text" inputmode="decimal" data-param="B" value="1" aria-label="Parameter B" />
-            </span>
-            <span class="param-chip">
-              <span class="param-name">C</span><span class="param-equals">=</span>
-              <input type="text" inputmode="decimal" data-param="C" value="0" aria-label="Parameter C" />
-            </span>
-            <span class="param-chip">
-              <span class="param-name">D</span><span class="param-equals">=</span>
-              <input type="text" inputmode="decimal" data-param="D" value="0" aria-label="Parameter D" />
-            </span>
           </div>
 
           <p id="error" class="error" role="status" aria-live="polite"></p>
