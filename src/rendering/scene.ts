@@ -26,19 +26,10 @@ import {
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import type { SampledSurface, SurfacePoint } from "../engine/types";
+import type { PlotPalette } from "../theme";
+import { readPlotPalette } from "../theme";
 
 export type CameraMode = "side" | "cinematic" | "free";
-
-const PAPER = "#fbf8f0";
-const ACCENT = 0xa72d26;
-const AXIS = 0x7b7364;
-const TICK = 0x7b7364;
-const LABEL = "#2f2b25";
-const AXIS_LETTER = "#a72d26";
-const GRID_MAJOR = 0xeae2ce;
-const GRID_MINOR = 0xf4eee1;
-const LOW_TONE = new Color("#f0e3c8");
-const HIGH_TONE = new Color("#9d2a23");
 
 const AXIS_HALF = 7;
 const AXIS_RADIUS = 0.016;
@@ -49,21 +40,6 @@ const MINOR_STEP = 0.5;
 const MAJOR_TICK = 0.18;
 const MINOR_TICK = 0.1;
 const TICK_RADIUS = 0.012;
-
-const trailMaterial = new LineBasicMaterial({ color: ACCENT, transparent: true, opacity: 0.5 });
-const surfaceMaterial = new MeshStandardMaterial({
-  color: 0xffffff,
-  metalness: 0.04,
-  roughness: 0.72,
-  side: DoubleSide,
-  vertexColors: true,
-});
-const surfaceWireMaterial = new MeshBasicMaterial({
-  color: 0x6b5f4c,
-  transparent: true,
-  opacity: 0.1,
-  wireframe: true,
-});
 
 /** Three.js stage used exclusively by the 3D Surface tab. */
 export class SurfaceScene {
@@ -79,31 +55,45 @@ export class SurfaceScene {
   private walker: Mesh;
   private trail: Vector3[] = [];
   private cameraMode: CameraMode = "side";
+  private palette: PlotPalette = readPlotPalette();
+  private surface?: SampledSurface;
+  private axisFrame: Group;
+  private grid: GridHelper;
+  private readonly ambient: AmbientLight;
+  private readonly keyLight: DirectionalLight;
+  private readonly fillLight: DirectionalLight;
+  private readonly trailMaterial = new LineBasicMaterial({ transparent: true, opacity: 0.5 });
+  private readonly surfaceMaterial = new MeshStandardMaterial({
+    color: 0xffffff,
+    metalness: 0.04,
+    roughness: 0.72,
+    side: DoubleSide,
+    vertexColors: true,
+  });
+  private readonly surfaceWireMaterial = new MeshBasicMaterial({
+    transparent: true,
+    opacity: 0.1,
+    wireframe: true,
+  });
+  private readonly walkerMaterial = new MeshBasicMaterial();
 
   constructor(canvas: HTMLCanvasElement) {
     this.renderer = new WebGLRenderer({ canvas, antialias: true, alpha: false });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    this.renderer.setClearColor(new Color(PAPER));
 
-    this.scene.fog = new Fog(PAPER, 22, 60);
-    this.scene.add(new AmbientLight(0xfff6e6, 1.5));
+    this.ambient = new AmbientLight(0xfff6e6, 1.5);
+    this.keyLight = new DirectionalLight(0xffffff, 1.9);
+    this.keyLight.position.set(4, 9, 6);
+    this.fillLight = new DirectionalLight(0xffd9c2, 0.7);
+    this.fillLight.position.set(-6, 3, -5);
+    this.scene.add(this.ambient, this.keyLight, this.fillLight);
 
-    const key = new DirectionalLight(0xffffff, 1.9);
-    key.position.set(4, 9, 6);
-    this.scene.add(key);
-
-    const fill = new DirectionalLight(0xffd9c2, 0.7);
-    fill.position.set(-6, 3, -5);
-    this.scene.add(fill);
-
-    this.surfaceGroup.add(new GridHelper(14, 28, GRID_MAJOR, GRID_MINOR));
-    this.surfaceGroup.add(createAxisFrame());
+    this.grid = new GridHelper(14, 28, 0xeae2ce, 0xf4eee1);
+    this.axisFrame = createAxisFrame(this.palette);
+    this.surfaceGroup.add(this.grid, this.axisFrame);
     this.scene.add(this.surfaceGroup);
 
-    this.walker = new Mesh(
-      new SphereGeometry(0.2, 32, 16),
-      new MeshBasicMaterial({ color: ACCENT }),
-    );
+    this.walker = new Mesh(new SphereGeometry(0.2, 32, 16), this.walkerMaterial);
     this.scene.add(this.walker);
 
     this.camera.position.set(0, 8, 12);
@@ -112,9 +102,64 @@ export class SurfaceScene {
     this.controls.dampingFactor = 0.08;
     this.controls.enablePan = true;
     this.controls.enabled = false;
+
+    this.applyTheme(this.palette);
+  }
+
+  applyTheme(palette: PlotPalette): void {
+    this.palette = palette;
+    const paper = new Color(palette.background);
+    this.renderer.setClearColor(paper);
+    this.scene.fog = new Fog(paper, 22, 60);
+
+    const dark = isDarkBackground(palette.background);
+    this.ambient.color.set(dark ? 0xd8cfc0 : 0xfff6e6);
+    this.ambient.intensity = dark ? 0.85 : 1.5;
+    this.keyLight.intensity = dark ? 1.35 : 1.9;
+    this.fillLight.color.set(dark ? 0x8a9bb0 : 0xffd9c2);
+    this.fillLight.intensity = dark ? 0.55 : 0.7;
+
+    this.trailMaterial.color.set(palette.marker);
+    this.walkerMaterial.color.set(palette.marker);
+    this.surfaceWireMaterial.color.set(palette.surfaceWire);
+
+    this.surfaceGroup.remove(this.grid);
+    this.grid.geometry.dispose();
+    const gridMaterial = this.grid.material;
+    if (Array.isArray(gridMaterial)) {
+      for (const entry of gridMaterial) {
+        entry.dispose();
+      }
+    } else {
+      gridMaterial.dispose();
+    }
+    this.grid = new GridHelper(
+      14,
+      28,
+      new Color(palette.gridMajor),
+      new Color(palette.gridMinor),
+    );
+    this.surfaceGroup.add(this.grid);
+
+    this.surfaceGroup.remove(this.axisFrame);
+    disposeGroup(this.axisFrame);
+    this.axisFrame = createAxisFrame(palette);
+    this.surfaceGroup.add(this.axisFrame);
+
+    // Recolor height map without wiping the walker trail.
+    if (this.surface && this.surfaceMesh) {
+      const geometry = createSurfaceGeometry(this.surface, palette);
+      this.surfaceMesh.geometry.dispose();
+      this.surfaceMesh.geometry = geometry;
+      if (this.surfaceWire) {
+        this.surfaceWire.geometry.dispose();
+        this.surfaceWire.geometry = geometry.clone();
+      }
+    }
   }
 
   setSurface(surface: SampledSurface): void {
+    this.surface = surface;
     if (this.surfaceMesh) {
       this.surfaceGroup.remove(this.surfaceMesh);
       this.surfaceMesh.geometry.dispose();
@@ -124,9 +169,9 @@ export class SurfaceScene {
       this.surfaceWire.geometry.dispose();
     }
 
-    const geometry = createSurfaceGeometry(surface);
-    this.surfaceMesh = new Mesh(geometry, surfaceMaterial);
-    this.surfaceWire = new Mesh(geometry.clone(), surfaceWireMaterial);
+    const geometry = createSurfaceGeometry(surface, this.palette);
+    this.surfaceMesh = new Mesh(geometry, this.surfaceMaterial);
+    this.surfaceWire = new Mesh(geometry.clone(), this.surfaceWireMaterial);
     this.surfaceGroup.add(this.surfaceMesh, this.surfaceWire);
     this.clearTrail();
   }
@@ -178,7 +223,7 @@ export class SurfaceScene {
       this.trailLine.geometry.dispose();
     }
 
-    this.trailLine = new Line(new BufferGeometry().setFromPoints(this.trail), trailMaterial);
+    this.trailLine = new Line(new BufferGeometry().setFromPoints(this.trail), this.trailMaterial);
     this.scene.add(this.trailLine);
   }
 
@@ -198,18 +243,25 @@ export class SurfaceScene {
   }
 }
 
-function createSurfaceGeometry(surface: SampledSurface): BufferGeometry {
+function isDarkBackground(hex: string): boolean {
+  const color = new Color(hex);
+  return color.r * 0.299 + color.g * 0.587 + color.b * 0.114 < 0.45;
+}
+
+function createSurfaceGeometry(surface: SampledSurface, palette: PlotPalette): BufferGeometry {
   const geometry = new BufferGeometry();
   const positions: number[] = [];
   const colors: number[] = [];
   const indices: number[] = [];
   const range = Math.max(surface.maxZ - surface.minZ, 0.001);
   const color = new Color();
+  const lowTone = new Color(palette.surfaceLow);
+  const highTone = new Color(palette.surfaceHigh);
 
   for (const point of surface.points) {
     const z = point.valid ? point.z : surface.minZ;
     const t = (z - surface.minZ) / range;
-    color.copy(LOW_TONE).lerp(HIGH_TONE, t);
+    color.copy(lowTone).lerp(highTone, t);
     positions.push(point.x, z, point.y);
     colors.push(color.r, color.g, color.b);
   }
@@ -235,20 +287,20 @@ function createSurfaceGeometry(surface: SampledSurface): BufferGeometry {
  * Math axes in Three.js space (same ink as the 2D plot):
  * x → +X, y → +Z, z (height) → +Y.
  */
-function createAxisFrame(): Group {
+function createAxisFrame(palette: PlotPalette): Group {
   const frame = new Group();
   // Tick cross direction: flat on the grid plane for x/y, out of plane for z.
-  frame.add(createAxis(new Vector3(1, 0, 0), new Vector3(0, 0, 1), "x"));
-  frame.add(createAxis(new Vector3(0, 0, 1), new Vector3(1, 0, 0), "y"));
-  frame.add(createAxis(new Vector3(0, 1, 0), new Vector3(1, 0, 0), "z"));
+  frame.add(createAxis(new Vector3(1, 0, 0), new Vector3(0, 0, 1), "x", palette));
+  frame.add(createAxis(new Vector3(0, 0, 1), new Vector3(1, 0, 0), "y", palette));
+  frame.add(createAxis(new Vector3(0, 1, 0), new Vector3(1, 0, 0), "z", palette));
 
   const origin = new Mesh(
     new SphereGeometry(0.05, 12, 10),
-    new MeshBasicMaterial({ color: AXIS }),
+    new MeshBasicMaterial({ color: new Color(palette.axis) }),
   );
   frame.add(origin);
 
-  const zero = createTextSprite("0", LABEL, false);
+  const zero = createTextSprite("0", palette.cardInk, false, palette.labelHalo);
   zero.position.set(-0.28, 0.12, -0.28);
   zero.scale.set(0.32, 0.32, 0.32);
   frame.add(zero);
@@ -256,13 +308,18 @@ function createAxisFrame(): Group {
   return frame;
 }
 
-function createAxis(direction: Vector3, tickCross: Vector3, label: string): Group {
+function createAxis(
+  direction: Vector3,
+  tickCross: Vector3,
+  label: string,
+  palette: PlotPalette,
+): Group {
   const axis = new Group();
   const dir = direction.clone().normalize();
   const cross = tickCross.clone().normalize();
   const shaftLength = AXIS_HALF * 2 - AXIS_HEAD;
-  const material = new MeshBasicMaterial({ color: AXIS });
-  const tickMaterial = new MeshBasicMaterial({ color: TICK });
+  const material = new MeshBasicMaterial({ color: new Color(palette.axis) });
+  const tickMaterial = new MeshBasicMaterial({ color: new Color(palette.tick) });
 
   const shaft = new Mesh(new CylinderGeometry(AXIS_RADIUS, AXIS_RADIUS, shaftLength, 8), material);
   // Center the shaft so positive end leaves room for the arrowhead.
@@ -275,7 +332,7 @@ function createAxis(direction: Vector3, tickCross: Vector3, label: string): Grou
   head.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), dir);
   axis.add(head);
 
-  const tip = createTextSprite(label, AXIS_LETTER, true);
+  const tip = createTextSprite(label, palette.axisLetter, true, palette.labelHalo);
   tip.position.copy(dir.clone().multiplyScalar(AXIS_HALF + 0.28));
   tip.scale.set(0.4, 0.4, 0.4);
   axis.add(tip);
@@ -298,7 +355,7 @@ function createAxis(direction: Vector3, tickCross: Vector3, label: string): Grou
     axis.add(tick);
 
     if (isMajor) {
-      const mark = createTextSprite(formatTick(value), LABEL, false);
+      const mark = createTextSprite(formatTick(value), palette.cardInk, false, palette.labelHalo);
       mark.position
         .copy(dir.clone().multiplyScalar(value))
         .add(cross.clone().multiplyScalar(MAJOR_TICK * 0.9 + 0.12));
@@ -320,7 +377,7 @@ function formatTick(value: number): string {
   return Object.is(rounded, -0) ? "0" : String(rounded).replace("-", "\u2212");
 }
 
-function createTextSprite(text: string, fill: string, italic: boolean): Sprite {
+function createTextSprite(text: string, fill: string, italic: boolean, halo: string): Sprite {
   const size = 128;
   const canvas = document.createElement("canvas");
   canvas.width = size;
@@ -336,7 +393,7 @@ function createTextSprite(text: string, fill: string, italic: boolean): Sprite {
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     // Soft paper halo so labels stay legible over the surface without muddy edges.
-    ctx.shadowColor = "rgba(251, 248, 240, 0.95)";
+    ctx.shadowColor = halo;
     ctx.shadowBlur = 10;
     ctx.shadowOffsetX = 0;
     ctx.shadowOffsetY = 0;
@@ -357,4 +414,32 @@ function createTextSprite(text: string, fill: string, italic: boolean): Sprite {
       depthWrite: false,
     }),
   );
+}
+
+function disposeGroup(group: Group): void {
+  group.traverse((object) => {
+    if (object instanceof Mesh) {
+      object.geometry.dispose();
+      disposeMaterial(object.material);
+    } else if (object instanceof Sprite) {
+      // Sprite geometry is shared by Three.js; only free the texture/material.
+      disposeMaterial(object.material);
+    }
+  });
+}
+
+function disposeMaterial(
+  material:
+    | { map?: { dispose: () => void } | null; dispose: () => void }
+    | Array<{ map?: { dispose: () => void } | null; dispose: () => void }>,
+): void {
+  if (Array.isArray(material)) {
+    for (const entry of material) {
+      entry.map?.dispose();
+      entry.dispose();
+    }
+    return;
+  }
+  material.map?.dispose();
+  material.dispose();
 }

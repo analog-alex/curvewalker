@@ -3,6 +3,14 @@ import { SurfaceWalkerState, WalkerState } from "./engine/walker";
 import type { SampledCurve, SampledSurface } from "./engine/types";
 import { Plot2D, type PlotOptions } from "./rendering/plot2d";
 import { SurfaceScene, type CameraMode } from "./rendering/scene";
+import {
+  applyDocumentTheme,
+  getStoredPreference,
+  readPlotPalette,
+  resolveTheme,
+  syncThemeMenuLabel,
+  toggleTheme,
+} from "./theme";
 
 type ExplorerMode = "curve" | "surface";
 
@@ -85,12 +93,25 @@ let lastTime = performance.now();
 
 /* ------------------------------------------------------------ bootstrap */
 
+applyDocumentTheme(resolveTheme());
+applyThemeToRenderers();
+syncThemeMenuLabel();
+
 plot.setCurve(curve);
 plot.setMarker(curveWalker.moveToX(Math.PI / 6));
 resize();
 syncModeChrome();
 syncPresetButtons();
 syncLayerRow();
+
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+  if (getStoredPreference()) {
+    return;
+  }
+  applyDocumentTheme(resolveTheme());
+  applyThemeToRenderers();
+  syncThemeMenuLabel();
+});
 
 /* ------------------------------------------------------------- controls */
 
@@ -311,9 +332,20 @@ function runAction(action: string, trigger: HTMLButtonElement): void {
       plot.resetView();
       pushHistory();
       break;
+    case "toggle-theme":
+      toggleTheme();
+      applyThemeToRenderers();
+      syncThemeMenuLabel();
+      break;
     default:
       break;
   }
+}
+
+function applyThemeToRenderers(): void {
+  const palette = readPlotPalette();
+  plot.setPalette(palette);
+  scene?.applyTheme(palette);
 }
 
 /**
